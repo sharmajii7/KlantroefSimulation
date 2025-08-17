@@ -1,5 +1,6 @@
 from datetime import datetime
 from pydantic import BaseModel, EmailStr, field_validator
+from typing import Dict
 
 class SignupRequest(BaseModel):
     email: EmailStr
@@ -38,3 +39,8 @@ class MediaResponse(BaseModel):
 class StreamURLResponse(BaseModel):
     url: str
     expires_at: datetime
+
+class MediaAnalyticsResponse(BaseModel):
+    total_views: int
+    unique_ips: int
+    views_per_day: Dict[str, int]
