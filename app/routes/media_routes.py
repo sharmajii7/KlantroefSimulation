@@ -1,0 +1,43 @@
+import os
+from datetime import datetime, timezone
+from fastapi import APIRouter, Depends, Form, File, UploadFile, Request
+from sqlmodel import Session
+from app.database import engine
+from app.models import MediaAsset
+from app.schemas import MediaCreateRequest, MediaResponse
+from app.auth_utils import get_current_user
+from app.config import UPLOAD_DIR
+
+router = APIRouter(prefix="/media", tags=["Media"])
+
+@router.post("", response_model=MediaResponse, status_code=201)
+def create_media(body: MediaCreateRequest, current_user=Depends(get_current_user)):
+    media = MediaAsset(title=body.title, type=body.type, file_url=body.file_url)
+    with Session(engine) as session:
+        session.add(media)
+        session.commit()
+        session.refresh(media)
+        return MediaResponse(**media.model_dump())
+
+@router.post("/upload", response_model=MediaResponse, status_code=201)
+async def upload_media(
+    request: Request,
+    file: UploadFile = File(...),
+    title: str = Form(...),
+    type: str = Form(...),
+    current_user=Depends(get_current_user),
+):
+    safe_name = f"{int(datetime.now(timezone.utc).timestamp())}_{file.filename}"
+    dest_path = os.path.join(UPLOAD_DIR, safe_name)
+
+    with open(dest_path, "wb") as out:
+        out.write(await file.read())
+
+    file_url = request.url_for("static_file", path=safe_name)
+    media = MediaAsset(title=title, type=type.lower(), file_url=str(file_url))
+
+    with Session(engine) as session:
+        session.add(media)
+        session.commit()
+        session.refresh(media)
+        return MediaResponse(**media.model_dump())

@@ -1,0 +1,24 @@
+# Python
+app/__pycache__/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+venv/
+env/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# FastAPI / project specific
+uploads/
+*.db
+
+# Environment
+.env
