@@ -20,4 +20,4 @@ class MediaViewLog(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     media_id: int = Field(index=True, foreign_key="mediaasset.id")
     viewed_by_ip: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), index=True)

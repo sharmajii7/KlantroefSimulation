@@ -1,10 +1,10 @@
 import os
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, Form, File, UploadFile, Request
-from sqlmodel import Session
+from fastapi import APIRouter, Depends, Form, File, UploadFile, Request, HTTPException
+from sqlmodel import Session, select, func
 from app.database import engine
-from app.models import MediaAsset
-from app.schemas import MediaCreateRequest, MediaResponse
+from app.models import MediaAsset, MediaViewLog
+from app.schemas import MediaCreateRequest, MediaResponse, MediaAnalyticsResponse
 from app.auth_utils import get_current_user
 from app.config import UPLOAD_DIR
 
@@ -41,3 +41,52 @@ async def upload_media(
         session.commit()
         session.refresh(media)
         return MediaResponse(**media.model_dump())
+
+@router.post("/{media_id}/view")
+def log_media_view(media_id: int, request: Request, current_user=Depends(get_current_user)):
+    """Log a media view with IP + timestamp."""
+    with Session(engine) as session:
+        media = session.get(MediaAsset, media_id)
+        if not media:
+            raise HTTPException(status_code=404, detail="Media not found")
+
+        log = MediaViewLog(media_id=media_id, viewed_by_ip=request.client.host)
+        session.add(log)
+        session.commit()
+        return {"message": "View logged"}
+
+
+@router.get("/{media_id}/analytics", response_model=MediaAnalyticsResponse)
+def get_media_analytics(media_id: int, current_user=Depends(get_current_user)):
+    """Aggregate analytics: total views, unique IPs, views per day."""
+    with Session(engine) as session:
+        media = session.get(MediaAsset, media_id)
+        if not media:
+            raise HTTPException(status_code=404, detail="Media not found")
+
+        # Total views
+        total_views = session.exec(
+            select(func.count(MediaViewLog.id)).where(MediaViewLog.media_id == media_id)
+        ).one()
+
+        # Unique IPs
+        unique_ips = session.exec(
+            select(func.count(func.distinct(MediaViewLog.viewed_by_ip))).where(MediaViewLog.media_id == media_id)
+        ).one()
+
+        # Views per day
+        rows = session.exec(
+            select(
+                func.date(MediaViewLog.timestamp),
+                func.count(MediaViewLog.id)
+            ).where(MediaViewLog.media_id == media_id)
+             .group_by(func.date(MediaViewLog.timestamp))
+        ).all()
+
+        views_per_day = {str(date): count for date, count in rows}
+
+        return MediaAnalyticsResponse(
+            total_views=total_views,
+            unique_ips=unique_ips,
+            views_per_day=views_per_day
+        )
