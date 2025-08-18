@@ -3,6 +3,9 @@ from fastapi.staticfiles import StaticFiles
 from app.database import create_db_and_tables
 from app.config import UPLOAD_DIR
 from app.routes import auth_routes, media_routes, stream_routes
+from app.limiter import limiter
+from slowapi.errors import RateLimitExceeded
+from fastapi.responses import JSONResponse
 
 app = FastAPI(title="Media Platform Backend", version="1.0.0")
 
@@ -19,3 +22,13 @@ def static_file(path: str):
 @app.on_event("startup")
 def on_startup():
     create_db_and_tables()
+
+app.state.limiter = limiter
+
+@app.exception_handler(RateLimitExceeded)
+def rate_limit_handler(request, exc):
+    return JSONResponse(
+        status_code=429,
+        content={"detail": "Too many requests, slow down!"}
+    )
+

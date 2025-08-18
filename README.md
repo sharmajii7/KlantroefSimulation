@@ -1,149 +1,188 @@
-# Media Platform Backend (FastAPI)
+# 🎬 Media Platform Backend (FastAPI)
 
-This project is a backend service for a media platform where admin users can upload media files, generate secure streaming links, and track detailed analytics of media views.
+This project is a backend service for a media platform where admin users can **upload media files, generate secure streaming links, and track detailed analytics of media views**.
 
-Built with **FastAPI** + **SQLModel (SQLAlchemy)** + **JWT Authentication**.
+Built with **FastAPI** + **SQLModel (SQLAlchemy)** + **JWT Authentication**.  
+Includes **Redis caching, rate limiting, automated testing, and Docker support**.
 
 ---
 
 ## 🚀 Features
 
-- ✅ Admin authentication (signup & login) with JWT
-- ✅ Upload and manage media assets (video/audio)
-- ✅ Secure, signed streaming links (10-minute expiry)
-- ✅ Log media views (IP + timestamp)
-- ✅ Analytics dashboard APIs:
-
-  - Total views
-  - Unique IPs
-  - Views per day
+- 🔑 Admin authentication with JWT
+- 📂 Upload and manage media (video/audio)
+- 🔒 Secure streaming links (HMAC-signed, expiring)
+- 👀 Media view logging (IP + timestamp)
+- 📊 Analytics API (total views, unique IPs, daily breakdown)
+- ⚡ Redis caching for analytics
+- 🛡️ Rate limiting to prevent abuse
+- 🧪 Automated tests with PyTest
+- 🐳 Dockerized with Redis
+- ⚙️ Configurable via `.env`
 
 ---
 
 ## 📂 Project Structure
 
 ```
+
 app/
-├── __init__.py
-├── main.py              # FastAPI entry point
-├── config.py            # Config & environment variables
-├── database.py          # DB engine & session
-├── models.py            # SQLModel models
-├── schemas.py           # Pydantic schemas
-├── auth_utils.py        # JWT + password hashing
-├── link_utils.py        # HMAC-based signed URLs
+├── **init**.py
+├── main.py # FastAPI entry point
+├── config.py # Config & environment variables
+├── database.py # DB engine & session
+├── models.py # SQLModel models
+├── schemas.py # Pydantic schemas
+├── auth_utils.py # JWT + password hashing
+├── link_utils.py # HMAC-based signed URLs
 ├── routes/
-│   ├── auth_routes.py   # Auth routes (signup/login)
-│   ├── media_routes.py  # Media CRUD, uploads, analytics
-│   └── stream_routes.py # Secure streaming
-uploads/                 # Uploaded media files
+│ ├── auth_routes.py # Auth routes (signup/login)
+│ ├── media_routes.py # Media CRUD, uploads, analytics
+│ └── stream_routes.py # Secure streaming
+tests/
+├── test_auth.py # Authentication tests
+├── test_media.py # Media + analytics tests
+uploads/ # Uploaded media files
+.env.example
+Dockerfile
+docker-compose.yml
+
 ```
 
 ---
 
 ## 🛠️ Setup & Installation
 
-1. Clone this repo:
+### 1️⃣ Clone this repo:
 
-   ```bash
-   git clone https://github.com/sharmajii7/KlantroefSimulation.git
-   cd KlantroefSimulation
-   ```
+```bash
+git clone https://github.com/sharmajii7/KlantroefSimulation.git
+cd KlantroefSimulation
+```
 
-2. Create a virtual environment and activate it:
+### 2️⃣ Create virtual environment & install dependencies:
 
-   ```bash
-   python -m venv venv
-   source venv/bin/activate     # Linux/Mac
-   venv\Scripts\activate        # Windows
-   ```
+```bash
+python -m venv venv
+source venv/bin/activate     # Linux/Mac
+venv\Scripts\activate        # Windows
 
-3. Install dependencies:
+pip install -r requirements.txt
+```
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+### 3️⃣ Set environment variables (`.env` or system envs):
 
-4. Set environment variables (or use defaults in `config.py`):
+```
+DATABASE_URL=sqlite:///./app.db
+JWT_SECRET=supersecret
+LINK_SIGNING_SECRET=streamsecret
+REDIS_URL=redis://localhost:6379
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+```
 
-   - `DATABASE_URL` → your DB connection string (default: SQLite `sqlite:///app.db`)
-   - `JWT_SECRET` → secret for JWT signing
-   - `LINK_SIGNING_SECRET` → secret for streaming links
+### 4️⃣ Run the server:
 
-5. Run the server:
+```bash
+uvicorn app.main:app --reload
+```
 
-   ```bash
-   uvicorn app.main:app --reload
-   ```
-
-6. Open interactive docs:
-
-   - Swagger UI → [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+App will be available at:
+👉 [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) (Swagger UI)
 
 ---
 
-## 🔑 Example Usage
+## 🧪 Running Tests
 
-### Signup
+Run unit tests with **PyTest**:
 
-```http
-POST /auth/signup
-{
-  "email": "admin@example.com",
-  "password": "StrongPass123"
-}
+```bash
+pytest -v
 ```
 
-### Login
+### Example: `test_auth.py`
 
-```http
-POST /auth/login
-Form-Data:
-  username=admin@example.com
-  password=StrongPass123
-```
-
-Response includes a JWT token.
+- ✅ Signup a new user
+- ✅ Handle duplicate signup (returns `409 Conflict`)
+- ✅ Login with JWT
 
 ---
 
-### Add Media
+## 📬 Testing with Postman
 
-```http
-POST /media
-Authorization: Bearer <your_jwt>
-{
-  "title": "My Video",
-  "type": "video",
-  "file_url": "http://127.0.0.1:8000/uploads/my_video.mp4"
-}
-```
+You can test all APIs in **Postman**:
+
+1. **Signup**
+
+   ```http
+   POST /auth/signup
+   {
+     "email": "admin@example.com",
+     "password": "StrongPass123"
+   }
+   ```
+
+2. **Login**
+
+   ```http
+   POST /auth/login
+   Form-Data:
+     username=admin@example.com
+     password=StrongPass123
+   ```
+
+   Response includes a **JWT token**.
+
+3. **Add Media**
+
+   ```http
+   POST /media
+   Authorization: Bearer <JWT>
+   {
+     "title": "My Video",
+     "type": "video",
+     "file_url": "http://127.0.0.1:8000/uploads/my_video.mp4"
+   }
+   ```
+
+4. **Log Media View** (rate-limited)
+
+   ```http
+   POST /media/{id}/view
+   Authorization: Bearer <JWT>
+   ```
+
+5. **Get Analytics** (cached with Redis)
+
+   ```http
+   GET /media/{id}/analytics
+   Authorization: Bearer <JWT>
+   ```
+
+6. **Generate Secure Stream URL**
+
+   ```http
+   GET /media/{id}/stream-url
+   Authorization: Bearer <JWT>
+   ```
 
 ---
 
-### Log a Media View
+## 🐳 Docker Setup
 
-```http
-POST /media/{id}/view
-Authorization: Bearer <your_jwt>
+Build & run with Docker:
+
+```bash
+docker-compose up --build
 ```
 
-Response:
+This will start:
 
-```json
-{ "message": "View logged" }
-```
+- FastAPI backend (port `8000`)
+- Redis (for caching + rate limiting)
 
 ---
 
-### Get Media Analytics
-
-```http
-GET /media/{id}/analytics
-Authorization: Bearer <your_jwt>
-```
-
-Example Response:
+## 📊 Example Analytics Response
 
 ```json
 {
@@ -158,29 +197,11 @@ Example Response:
 
 ---
 
-### Get Secure Stream URL
-
-```http
-GET /media/{id}/stream-url
-Authorization: Bearer <your_jwt>
-```
-
-Response:
-
-```json
-{
-  "url": "http://127.0.0.1:8000/stream?m=1&exp=1692273927&sig=abcd1234...",
-  "expires_at": "2025-08-17T14:20:13.582Z"
-}
-```
-
----
-
 ✅ With this backend, you can:
 
-- Upload media
+- Upload and manage media files
 - Track **who watches, when, and from where**
-- Generate secure streaming links
-- Build dashboards for **analytics**
+- Generate **secure streaming links**
+- Build dashboards with **real-time analytics**
 
 ---
